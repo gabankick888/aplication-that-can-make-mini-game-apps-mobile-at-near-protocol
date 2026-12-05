@@ -1,0 +1,113 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract NEARMiniGameStudio {
+
+    address public owner;
+
+    uint256 public gameCount;
+
+    struct Game {
+        uint256 id;
+        string name;
+        string gameType;
+        address creator;
+        bool active;
+    }
+
+    struct Player {
+        uint256 score;
+        uint256 rewards;
+    }
+
+    mapping(uint256 => Game) public games;
+    mapping(uint256 => mapping(address => Player))
+        public players;
+
+    event GameCreated(
+        uint256 gameId,
+        string name,
+        address creator
+    );
+
+    event ScoreSubmitted(
+        uint256 gameId,
+        address player,
+        uint256 score
+    );
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    // Create new mini game
+    function createGame(
+        string memory _name,
+        string memory _gameType
+    ) public {
+        gameCount++;
+
+        games[gameCount] = Game(
+            gameCount,
+            _name,
+            _gameType,
+            msg.sender,
+            true
+        );
+
+        emit GameCreated(
+            gameCount,
+            _name,
+            msg.sender
+        );
+    }
+
+    // Submit player score
+    function submitScore(
+        uint256 _gameId,
+        uint256 _score
+    ) public {
+        require(games[_gameId].active, "Game inactive");
+
+        require(
+            _score > players[_gameId][msg.sender].score,
+            "Score too low"
+        );
+
+        players[_gameId][msg.sender].score = _score;
+
+        emit ScoreSubmitted(
+            _gameId,
+            msg.sender,
+            _score
+        );
+    }
+
+    // Reward player
+    function rewardPlayer(
+        uint256 _gameId,
+        address _player,
+        uint256 _amount
+    ) public {
+        require(
+            msg.sender == owner,
+            "Only owner"
+        );
+
+        players[_gameId][_player].rewards += _amount;
+    }
+
+    // Get player data
+    function getPlayer(
+        uint256 _gameId,
+        address _player
+    ) public view returns (
+        uint256 score,
+        uint256 rewards
+    ) {
+        Player memory p = players[_gameId][_player];
+
+        return (p.score, p.rewards);
+    }
+}
